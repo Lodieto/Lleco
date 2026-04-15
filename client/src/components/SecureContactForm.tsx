@@ -1,56 +1,18 @@
-import { useState, useEffect } from "react";
-import { trpc } from "@/lib/trpc";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, AlertCircle, CheckCircle2 } from "lucide-react";
 
+const WEB3FORMS_KEY = "2c39a687-0f7a-4f9a-bb61-3d4bd7549f98";
+
 export default function SecureContactForm() {
   const [formState, setFormState] = useState<"idle" | "sending" | "success" | "error">("idle");
-  const [csrfToken, setCSRFToken] = useState<string>("");
-  const [sessionId, setSessionId] = useState<string>("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     company: "",
     need: "",
     message: "",
-    honeypot: "", // Hidden field for bot detection
-  });
-
-  // Get CSRF token on component mount
-  const { data: csrfData } = trpc.contact.getCSRFToken.useQuery(undefined, {
-    staleTime: Infinity,
-  });
-
-  useEffect(() => {
-    if (csrfData) {
-      setCSRFToken(csrfData.csrfToken);
-      setSessionId(csrfData.sessionId);
-    }
-  }, [csrfData]);
-
-  // Submit mutation
-  const submitMutation = trpc.contact.submitForm.useMutation({
-    onSuccess: () => {
-      setFormState("success");
-      setFormData({
-        name: "",
-        email: "",
-        company: "",
-        need: "",
-        message: "",
-        honeypot: "",
-      });
-      toast.success("Votre message a été envoyé avec succès !");
-
-      // Reset form after 3 seconds
-      setTimeout(() => {
-        setFormState("idle");
-      }, 3000);
-    },
-    onError: (error) => {
-      setFormState("error");
-      toast.error(error.message || "Une erreur est survenue. Veuillez réessayer.");
-    },
+    honeypot: "",
   });
 
   const handleChange = (
@@ -62,44 +24,57 @@ export default function SecureContactForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!csrfToken || !sessionId) {
-      toast.error("Erreur de sécurité. Veuillez rafraîchir la page.");
-      return;
-    }
+    // Bot detection via honeypot
+    if (formData.honeypot) return;
 
-    // Basic client-side validation
     if (!formData.name.trim()) {
       toast.error("Veuillez entrer votre nom");
       return;
     }
-
     if (!formData.email.trim()) {
       toast.error("Veuillez entrer votre email");
       return;
     }
-
-    if (!formData.message.trim()) {
-      toast.error("Veuillez entrer votre message");
+    if (formData.message.trim().length < 10) {
+      toast.error("Le message doit contenir au moins 10 caractères");
       return;
     }
 
     setFormState("sending");
 
-    submitMutation.mutate({
-      name: formData.name,
-      email: formData.email,
-      company: formData.company,
-      need: formData.need,
-      message: formData.message,
-      csrfToken,
-      sessionId,
-      honeypot: formData.honeypot,
-    });
+    const data = new FormData();
+    data.append("access_key", WEB3FORMS_KEY);
+    data.append("name", formData.name);
+    data.append("email", formData.email);
+    data.append("company", formData.company || "");
+    data.append("need", formData.need || "");
+    data.append("message", formData.message);
+    data.append("from_name", "Lleco Contact Form");
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: data,
+      });
+      const result = await response.json();
+
+      if (result.success) {
+        setFormState("success");
+        setFormData({ name: "", email: "", company: "", need: "", message: "", honeypot: "" });
+        toast.success("Votre message a été envoyé avec succès !");
+        setTimeout(() => setFormState("idle"), 3000);
+      } else {
+        throw new Error(result.message || "Erreur Web3Forms");
+      }
+    } catch {
+      setFormState("error");
+      toast.error("Une erreur est survenue. Veuillez réessayer.");
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Honeypot field - hidden from users */}
+      {/* Honeypot — invisible aux humains */}
       <input
         type="text"
         name="honeypot"
@@ -111,7 +86,7 @@ export default function SecureContactForm() {
         aria-hidden="true"
       />
 
-      {/* Success state */}
+      {/* Success */}
       {formState === "success" && (
         <div className="p-4 rounded-lg bg-green-50 border border-green-200 flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
@@ -124,7 +99,7 @@ export default function SecureContactForm() {
         </div>
       )}
 
-      {/* Error state */}
+      {/* Error */}
       {formState === "error" && (
         <div className="p-4 rounded-lg bg-red-50 border border-red-200 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -137,7 +112,7 @@ export default function SecureContactForm() {
         </div>
       )}
 
-      {/* Name field */}
+      {/* Nom */}
       <div>
         <label htmlFor="name" className="block text-sm font-medium text-lleco-text mb-2">
           Nom *
@@ -155,7 +130,7 @@ export default function SecureContactForm() {
         />
       </div>
 
-      {/* Email field */}
+      {/* Email */}
       <div>
         <label htmlFor="email" className="block text-sm font-medium text-lleco-text mb-2">
           Email *
@@ -173,7 +148,7 @@ export default function SecureContactForm() {
         />
       </div>
 
-      {/* Company field */}
+      {/* Entreprise */}
       <div>
         <label htmlFor="company" className="block text-sm font-medium text-lleco-text mb-2">
           Entreprise
@@ -190,7 +165,7 @@ export default function SecureContactForm() {
         />
       </div>
 
-      {/* Need field */}
+      {/* Besoin */}
       <div>
         <label htmlFor="need" className="block text-sm font-medium text-lleco-text mb-2">
           Quel est votre besoin ?
@@ -211,7 +186,7 @@ export default function SecureContactForm() {
         </select>
       </div>
 
-      {/* Message field */}
+      {/* Message */}
       <div>
         <label htmlFor="message" className="block text-sm font-medium text-lleco-text mb-2">
           Message *
@@ -229,10 +204,10 @@ export default function SecureContactForm() {
         />
       </div>
 
-      {/* Submit button */}
+      {/* Bouton */}
       <button
         type="submit"
-        disabled={formState === "sending" || formState === "success" || !csrfToken}
+        disabled={formState === "sending" || formState === "success"}
         className="w-full px-6 py-3 rounded-lg bg-lleco-turquoise text-lleco-dark font-semibold hover:bg-lleco-turquoise/90 transition-all duration-300 hover:shadow-[0_0_30px_rgba(125,211,192,0.3)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {formState === "sending" ? (
@@ -248,9 +223,8 @@ export default function SecureContactForm() {
         )}
       </button>
 
-      {/* Security notice */}
       <p className="text-xs text-lleco-text-muted/50 text-center">
-        Ce formulaire est protégé par des mesures de sécurité (CSRF, rate limiting, validation serveur).
+        Vos données sont utilisées uniquement pour vous recontacter.
       </p>
     </form>
   );
