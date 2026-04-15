@@ -7,7 +7,7 @@ import { createContext } from "../server/_core/context";
 const app = express();
 
 // Security headers
-app.use((_req, res, next) => {
+app.use((_req: express.Request, res: express.Response, next: express.NextFunction) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("X-XSS-Protection", "1; mode=block");
