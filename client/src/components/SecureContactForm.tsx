@@ -177,12 +177,13 @@ export default function SecureContactForm() {
           onChange={handleChange}
           disabled={formState === "sending" || formState === "success"}
           className="w-full px-4 py-3 rounded-lg bg-white/5 border border-white/10 text-lleco-text focus:outline-none focus:ring-2 focus:ring-lleco-turquoise focus:border-transparent transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ colorScheme: "dark" }}
         >
-          <option value="">Sélectionnez un besoin</option>
-          <option value="Conseil">Conseil & Audit IA</option>
-          <option value="Formation">Formation IA</option>
-          <option value="Développement">Développement de solutions IA</option>
-          <option value="Autre">Autre</option>
+          <option value="" style={{ backgroundColor: "#0d1f1c", color: "#7dd3c0" }}>Sélectionnez un besoin</option>
+          <option value="Conseil" style={{ backgroundColor: "#0d1f1c", color: "#7dd3c0" }}>Conseil & Audit IA</option>
+          <option value="Formation" style={{ backgroundColor: "#0d1f1c", color: "#7dd3c0" }}>Formation IA</option>
+          <option value="Développement" style={{ backgroundColor: "#0d1f1c", color: "#7dd3c0" }}>Développement de solutions IA</option>
+          <option value="Autre" style={{ backgroundColor: "#0d1f1c", color: "#7dd3c0" }}>Autre</option>
         </select>
       </div>
 
