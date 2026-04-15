@@ -35,6 +35,10 @@ export default function SecureContactForm() {
       toast.error("Veuillez entrer votre email");
       return;
     }
+    if (!formData.need) {
+      toast.error("Veuillez sélectionner votre besoin");
+      return;
+    }
     if (formData.message.trim().length < 10) {
       toast.error("Le message doit contenir au moins 10 caractères");
       return;
@@ -168,7 +172,7 @@ export default function SecureContactForm() {
       {/* Besoin */}
       <div>
         <label htmlFor="need" className="block text-sm font-medium text-lleco-text mb-2">
-          Quel est votre besoin ?
+          Quel est votre besoin ? *
         </label>
         <select
           id="need"
